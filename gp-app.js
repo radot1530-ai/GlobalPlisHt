@@ -132,7 +132,7 @@ $('loginBtn').onclick = async () => {
   if (!confirm('Dekonekte?')) return;
   const t = load('gp_token', null);
   if (t && navigator.onLine) await remove(ref(db, `fcm_tokens/${currentUser.uid}/${t}`)).catch(() => {});
-  ['gp_profile', 'gp_content', 'gp_passed_sessions', 'gp_paused', 'gp_chat_' + currentUser.uid].forEach(k => localStorage.removeItem(k));
+  ['gp_profile', 'gp_content', 'gp_passed_sessions', 'gp_paused', 'gp_group', 'gp_proj_' + currentUser.uid, 'gp_com_' + currentUser.uid, 'gp_chat_' + currentUser.uid].forEach(k => localStorage.removeItem(k));
   passedSessions = []; isPaused = false;
   signOut(auth);
 };
@@ -164,7 +164,7 @@ function apply(uid, d) {
 function paint() {
   $('loginBtn').textContent = currentUser ? '👤 ' + currentUser.non.split(' ')[0] : '🔒 Konekte';
   $('adminPanel').style.display = isAdmin ? 'block' : 'none';
-  renderLMS(); renderStore();
+  renderLMS(); renderStore(); window.gpElev?.();
 }
 onAuthStateChanged(auth, async u => {
   currentUser = null; isPaidMember = isAdmin = false; protectedContent = {};
@@ -184,3 +184,5 @@ onAuthStateChanged(auth, async u => {
   }
   paint(); bindChat();
 });
+window.gp = { queue, load, save, esc };
+await import('./elev.js');
