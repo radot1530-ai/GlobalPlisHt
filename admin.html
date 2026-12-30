@@ -1,43 +1,39 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Admin – Concours</title>
-  <style>
-    body { font-family: Arial; background:#f4f4f4; padding:20px }
-    input, textarea, button {
-      display:block; width:100%; margin:8px 0; padding:8px;
-    }
-    .card {
-      background:#fff; padding:10px; margin:10px 0; border-radius:6px;
-    }
-  </style>
-</head>
-<body>
-</section>
-<h2>🔐 Panel Admin – Concours</h2>
-
-<input id="code" placeholder="Code participant (ex: AYT-001)">
-<input id="nom" placeholder="Nom complet">
-<input id="ville" placeholder="Ville">
-<textarea id="texte" placeholder="Résumé / Projet"></textarea>
-<button id="add">➕ Ajouter participant</button>
-
-<h3>📋 Participants</h3>
-<div id="liste"></div>
-</section>
-
-<main id="admin">
-  <!-- LOGIN ADMIN -->
-<!-- DASHBOARD -->
-
-
-
-  </main>
-
-<!-- Firebase v12.7 CDN -->
-<script type="module" src="https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js"></script>
-<script type="module" src="https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js"></script>
-<script type="module" src="admin.js"></script>
-</body>
-</html>
+<!DOCTYPE html><html lang="ht"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Global Plis</title>
+<style>body{font:15px system-ui;max-width:640px;margin:auto;padding:14px;background:#f1f5f9;color:#0f172a}section{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px}input,textarea,select{width:100%;box-sizing:border-box;padding:10px;margin:4px 0;font:inherit}button{padding:9px 14px;border:0;border-radius:8px;background:#0b1438;color:#fff;margin:3px 0}.r{border-bottom:1px solid #e2e8f0;padding:8px 0;overflow-wrap:anywhere}#app{display:none}</style></head><body>
+<h2>Admin Global Plis</h2>
+<section id="login"><input id="em" type="email" placeholder="Imel"><input id="pw" type="password" placeholder="Modpas"><button id="go">Konekte</button><p id="msg"></p></section>
+<div id="app">
+<section><h3>Voye notifikasyon</h3><input id="nt" placeholder="Tit" maxlength="60"><textarea id="nb" placeholder="Mesaj" maxlength="200"></textarea><button id="send">Voye bay tout moun</button></section>
+<section><h3>Kontni fòmasyon</h3><select id="num"></select><input id="pdf" placeholder="Lyen PDF"><textarea id="quiz" rows="5" placeholder='[{"q":"Kesyon?","options":["A","B"],"answer":0}]'></textarea><button id="sc">Sovgade seyans</button><input id="live" placeholder="Lyen gwoup WhatsApp"><input id="when" placeholder="Orè kou live"><button id="sl">Sovgade kou live</button></section>
+<section><h3>Elèv</h3><div id="users"></div></section>
+<section><h3>Enskripsyon</h3><div id="enr"></div></section>
+<section><h3>Mesaj kliyan</h3><div id="chats"></div></section>
+<section><h3>Avis</h3><div id="revs"></div></section>
+</div>
+<script type="module">
+import { db, auth } from './firebase-j.js';
+import { ref, push, set, get, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/12.15.0/firebase-database.js';
+import { signInWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js';
+const $ = i => document.getElementById(i);
+const el = (tag, text, fn) => { const e = document.createElement(tag); e.textContent = text; if (fn) e.onclick = fn; return e; };
+const run = p => p.then(() => alert('Fèt.')).catch(e => alert(e.message));
+const rows = (node, box, draw) => onValue(ref(db, node), s => { const a = []; s.forEach(c => { const d = el('div', ''); d.className = 'r'; draw(d, c.key, c.val()); a.unshift(d); }); $(box).replaceChildren(...a); });
+$('go').onclick = () => signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value).catch(() => $('msg').textContent = 'Imel oswa modpas pa bon.');
+let started;
+onAuthStateChanged(auth, async u => {
+  if (!u || started) return;
+  if ((await get(ref(db, `users/${u.uid}/role`))).val() !== 'admin') return $('msg').textContent = 'Kont sa a pa admin.';
+  started = true; $('login').style.display = 'none'; $('app').style.display = 'block';
+  rows('users', 'users', (d, id, v) => d.append(`${v.non} — ${v.email} `, el('button', v.paid ? 'Retire aksè' : 'Konfime peman', () => confirm(v.non + '?') && run(update(ref(db, 'users/' + id), { paid: !v.paid })))));
+  rows('enskripsyon_fomasyon', 'enr', (d, id, v) => d.append(`${v.non} — ${v.whatsapp} — ${v.nivo} — ${new Date(v.dat).toLocaleDateString()}`));
+  rows('avis_piblik', 'revs', (d, id, v) => d.append(`${v.non}: ${v.text} `, el('button', 'Efase', () => confirm('Efase?') && remove(ref(db, 'avis_piblik/' + id)))));
+  rows('support_chats', 'chats', (d, id, v) => { const m = Object.values(v); m.slice(-3).forEach(x => d.append(el('p', `${x.sender === 'admin' ? 'Ou' : x.non}: ${x.text}`))); d.append(el('button', 'Reponn', () => { const text = prompt('Repons ou'); if (text) run(push(ref(db, 'support_chats/' + id), { text, sender: 'admin', dat: Date.now() })); })); });
+  $('num').onchange();
+  const l = (await get(ref(db, 'fomasyon_kontni'))).val() || {}; $('live').value = l.liveWhatsappUrl || ''; $('when').value = l.liveSchedule || '';
+});
+for (let i = 1; i <= 12; i++) $('num').add(new Option('Seyans ' + i, i));
+$('num').onchange = async () => { const v = (await get(ref(db, 'fomasyon_kontni/sessions/' + $('num').value))).val() || {}; $('pdf').value = v.pdfUrl || ''; $('quiz').value = v.quiz ? JSON.stringify(v.quiz, null, 1) : ''; };
+$('sc').onclick = () => { let quiz; try { quiz = JSON.parse($('quiz').value || '[]'); if (!quiz.every(q => q.q && q.options[q.answer] !== undefined)) throw 0; } catch { return alert('Fòma quiz la pa bon.'); } run(set(ref(db, 'fomasyon_kontni/sessions/' + $('num').value), { pdfUrl: $('pdf').value.trim(), quiz })); };
+$('sl').onclick = () => run(update(ref(db, 'fomasyon_kontni'), { liveWhatsappUrl: $('live').value.trim(), liveSchedule: $('when').value.trim() }));
+$('send').onclick = () => { const title = $('nt').value.trim(), body = $('nb').value.trim(); if (title && body && confirm('Voye bay tout moun?')) run(push(ref(db, 'notifications'), { title, body, dat: Date.now() })); };
+</script></body></html>
