@@ -36,4 +36,4 @@ $('num').onchange = async () => { const v = (await get(ref(db, 'fomasyon_kontni/
 $('sc').onclick = () => { let quiz; try { quiz = JSON.parse($('quiz').value || '[]'); if (!quiz.every(q => q.q && q.options[q.answer] !== undefined)) throw 0; } catch { return alert('Fòma quiz la pa bon.'); } run(set(ref(db, 'fomasyon_kontni/sessions/' + $('num').value), { pdfUrl: $('pdf').value.trim(), quiz })); };
 $('sl').onclick = () => run(update(ref(db, 'fomasyon_kontni'), { liveWhatsappUrl: $('live').value.trim(), liveSchedule: $('when').value.trim() }));
 $('send').onclick = () => { const title = $('nt').value.trim(), body = $('nb').value.trim(); if (title && body && confirm('Voye bay tout moun?')) run(push(ref(db, 'notifications'), { title, body, dat: Date.now() })); };
-</script></body></html>
+</script><script type="module" src="admin-elev.js"></script></body></html>
